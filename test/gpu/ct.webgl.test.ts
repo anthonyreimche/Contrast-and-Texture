@@ -2,7 +2,7 @@
 // this file into a SafeLight checkout and runs it under its headless
 // Chromium + SwiftShader rig). What the CPU suite cannot check:
 //  • the four-channel pass compiles with the host's namespacing and runs the
-//    bag's draw count;
+//    draw count the stage derives;
 //  • an idle edit leaves the frame exactly as it was;
 //  • on half-float targets, the cascade (darktable's downscale grid, its
 //    21-tap and recursive blurs, the guided filter's blend) and the inline's
@@ -14,11 +14,12 @@
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS, cascadeDraws, plan, type Params } from "@ct/model";
-import { bagPatch, qualified, resetPatch } from "@ct/params";
+import { DRAWS_KEY, bagPatch, resetPatch } from "@ct/params";
 import { detailStage } from "@ct/stage";
 import { contrastTexture } from "@ct-test/reference/dtref";
 import { CURRENT_PROCESS_VERSION } from "@/catalog/process-version";
 import type { ProcessingStageContribution } from "@/extensions/types";
+import { derivedUniformEntries } from "@/rendering/stage-derived-uniforms";
 import { toStageSpace } from "@/rendering/stage-space";
 import { OPEN_PROBE, builtinStages, floatImage, identityParams, withRenderer } from "@/rendering/webgl/webgl.test-support";
 
@@ -61,11 +62,12 @@ type Frames = Record<string, Float32Array>;
 
 function render(bags: Record<string, Record<string, unknown>>, stages: ProcessingStageContribution[] = [detailStage()]): Frames {
   const frames: Frames = {};
-  withRenderer({ stages: [...builtinStages(), ...stages], pipeline: OPEN_PROBE }, (renderer) => {
+  const all = [...builtinStages(), ...stages];
+  withRenderer({ stages: all, pipeline: OPEN_PROBE }, (renderer) => {
     renderer.setImage(SCENE);
     renderer.setParams(identityParams({ processVersion: CURRENT_PROCESS_VERSION }));
     for (const [name, bag] of Object.entries(bags)) {
-      renderer.setContributedParams(bag);
+      renderer.setContributedParams({ ...bag, ...derivedUniformEntries(all, [], bag) });
       const frame = renderer.readFloatFrame("pre-output", Infinity, AS_DRAWN);
       if (!frame) throw new Error(`no frame for ${name}`);
       frames[name] = frame.data;
@@ -75,6 +77,9 @@ function render(bags: Record<string, Record<string, unknown>>, stages: Processin
 }
 
 const full = (p: Partial<Params>): Params => ({ ...DEFAULT_PARAMS, ...p });
+
+/** The stage with its draw count fixed at `draws`, whatever the edit needs. */
+const drawing = (draws: number): ProcessingStageContribution => ({ ...detailStage(), deriveUniforms: () => ({ [DRAWS_KEY]: draws }) });
 
 /** The identity frame in the stage's space, as the cascade reads it. */
 function stageInput(identity: Float32Array) {
@@ -131,7 +136,7 @@ describe("Contrast & Texture on the GPU", () => {
     const levels = plan(W, p.detailLevel);
     expect(levels.length).toBeGreaterThan(1);
     const draws = cascadeDraws(W, p.detailLevel) - 1;
-    const short = render({ short: { ...bagPatch(p), [qualified("draws")]: draws } }).short;
+    const short = render({ short: bagPatch(p) }, [drawing(draws)]).short;
     const ref = contrastTexture(input, p);
     const e = errors(frames.identity, short, ref.out.data, input.data);
     expect(short.every(Number.isFinite)).toBe(true);

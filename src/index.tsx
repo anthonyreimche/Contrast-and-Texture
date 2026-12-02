@@ -6,8 +6,8 @@
 // guided filters. Registers the scene-linear stage (stage.ts) and the Develop
 // panel (Panel.tsx), which also edits a mask's in the Masking panel.
 
-import { ContrastTexturePanel } from "./Panel";
-import { DRAWS_KEY, EDIT_KEYS, EXT_ID, qualified, rederivePatch, resetPatch } from "./params";
+import { ContrastTexturePanel, TITLE } from "./Panel";
+import { EDIT_KEYS, EXT_ID, qualified, rederivePatch, resetPatch } from "./params";
 import { api, initRuntime } from "./rt";
 import type { DevelopState, SafelightAPI } from "./safelight";
 import { detailStage } from "./stage";
@@ -27,17 +27,18 @@ export function activate(host: SafelightAPI): void {
   host.registerProcessingStage(detailStage());
   host.registerPanel({
     id: PANEL_ID,
-    title: "Contrast & Texture",
+    title: TITLE,
     component: ContrastTexturePanel,
     defaultDock: { module: "develop", direction: "right", width: 280 },
     modules: ["develop"],
     onReset: reset,
-    mask: { component: ContrastTexturePanel, owns: [...EDIT_KEYS.map(qualified), qualified(DRAWS_KEY)] },
+    mask: { component: ContrastTexturePanel, owns: EDIT_KEYS.map(qualified) },
   });
 
   unsubscribe?.();
-  // A bag whose draw count disagrees with its edit (a preset or paste that
-  // carried only some keys) is re-derived live, the photo's and each mask's.
+  // A bag holding a value outside the module's limits (an older version stored
+  // typed values as they came) is brought within them live, the photo's and
+  // each mask's, as the shader reads the bag's values raw.
   unsubscribe = host.stores.useDevelopStore.subscribe((state: DevelopState, prev: DevelopState) => {
     if (state.params.masks !== prev.params.masks) {
       for (const mask of state.params.masks) {

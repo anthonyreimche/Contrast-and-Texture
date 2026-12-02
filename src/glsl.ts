@@ -34,6 +34,9 @@ const NORM_MIN = lit(2 ** -16);
 /** The statistics are the luminance times this, which keeps the dimmest a
  *  luminance can be (2^-16 / sqrt(3)) a normal half float. */
 export const STAT_SCALE = 8;
+/** The most the inline lifts a channel to: the largest half float. Past
+ *  float32's range a channel is inf, which the stages after it make black. */
+export const MAX_OUTPUT = 65504;
 
 export const PASS_HELPERS = `
 // Every int below is highp: the programs' ints are mediump, 16 bits on a driver
@@ -355,6 +358,11 @@ if (draws > 0) {
     curve = -slopeShadows * ${W} + slopeShadows * shifted
           + (slopeHighlights - slopeShadows) / (4.0 * ${W}) * shifted * shifted;
   }
-  lin *= exp2(stageResult.x + (curve - ev));
+  // A gain of 2^128 or more is inf in float32: highlights at +5 reach it a few
+  // stops over the pivot. The gain stops where the largest channel reaches
+  // MAX_OUTPUT, so colours keep their ratios and none is pushed down.
+  float peak = max(max(abs(lin.r), abs(lin.g)), abs(lin.b));
+  float headroom = max(log2(${lit(MAX_OUTPUT)} / max(peak, ${NORM_MIN})), 0.0);
+  lin *= exp2(min(stageResult.x + (curve - ev), headroom));
 }
 `;

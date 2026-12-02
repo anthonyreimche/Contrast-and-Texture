@@ -6,19 +6,24 @@
 // when it changes. Reads fall back to the defaults of the registered stages'
 // uniforms, as Safelight's do. Core's Slider is a stub that keeps the props it
 // was last drawn with, so a test can drive a drag and its release; the
-// Section is plain DOM. The develop store holds the bag and the masks, for
-// the extension's re-derive subscription. `getParams` reads the bag as it is now, as
-// the host's does, which a drag faster than React's renders relies on.
+// Panel, Section and Stack are plain DOM, a Panel naming its title and a Stack
+// its gap. The scope edits the photo's bag; `maskId` only names a mask, for a
+// panel that lays itself out differently there. The develop store
+// holds the bag and the masks, for the extension's re-derive subscription.
+// `getParams` reads the bag as it is now, as the host's does, which a drag
+// faster than React's renders relies on.
 
 import * as React from "react";
 import { create } from "zustand";
 import type {
   PanelContribution,
+  PanelProps,
   ParamScope,
   ProcessingStageContribution,
   SafelightAPI,
   SectionProps,
   SliderProps,
+  StackProps,
 } from "../../src/safelight";
 import { EXT_ID as EXTENSION_ID } from "../../src/params";
 
@@ -27,9 +32,9 @@ type FakeMembers = Pick<
   SafelightAPI,
   "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage"
 > & {
-  components: Pick<SafelightAPI["components"], "Slider">;
+  components: Pick<SafelightAPI["components"], "Panel" | "Slider">;
   develop: Pick<SafelightAPI["develop"], "useParamScope">;
-  ui: Pick<SafelightAPI["ui"], "Section">;
+  ui: Pick<SafelightAPI["ui"], "Section" | "Stack">;
   stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
 };
 
@@ -62,7 +67,7 @@ export interface Rig {
   maskBag(id: string): Readonly<Record<string, unknown>> | undefined;
 }
 
-export function fakeApi(initial: Record<string, unknown> = {}): Rig {
+export function fakeApi(initial: Record<string, unknown> = {}, maskId: string | null = null): Rig {
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const commits: string[] = [];
@@ -89,7 +94,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   function useParamScope(): ParamScope {
     const params = develop((s) => s.paramBag);
     return {
-      maskId: null,
+      maskId,
       getParam: (key) => (key in params ? params[key] : defaults.get(key)),
       getParams: () => develop.getState().paramBag,
       setParams: (patch) => develop.getState().setDynParams(patch),
@@ -113,7 +118,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       for (const u of c.uniforms) defaults.set(`${c.id}.${u.key}`, u.default);
     },
     unregisterProcessingStage: (id) => void unregistered.push(id),
-    components: { Slider },
+    components: { Panel, Slider },
     develop: { useParamScope },
     ui: ui as unknown as FakeMembers["ui"],
     stores: { create, useDevelopStore: develop as unknown as SafelightAPI["stores"]["useDevelopStore"] },
@@ -140,8 +145,13 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
 
 const e = React.createElement;
 
+function Panel(props: PanelProps) {
+  return e("section", { "data-panel": props.title }, props.children);
+}
+
 const ui = {
   Section: (props: SectionProps) => e("section", { "aria-label": String(props.title) }, e("h3", null, props.title), props.children),
+  Stack: (props: StackProps) => e("div", { "data-stack": props.gap ?? 0, style: props.style }, props.children),
 };
 
 /** Wraps a plain object so reading a member it lacks throws, naming the member. */

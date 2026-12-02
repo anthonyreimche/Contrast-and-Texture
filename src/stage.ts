@@ -4,8 +4,8 @@
 // default), so the stage does too: the luminance is that space's RGB norm.
 
 import { INLINE_GLSL, PASS_GLSL, PASS_HELPERS, REGION_GLSL } from "./glsl";
-import { DEFAULT_PARAMS, MAX_DRAWS, RANGES, type Params } from "./model";
-import { DRAWS_KEY, STAGE_ID } from "./params";
+import { DEFAULT_PARAMS, MAX_DRAWS, RANGES, drawCount, type Params } from "./model";
+import { DRAWS_KEY, EDIT_KEYS, STAGE_ID, readUniforms } from "./params";
 import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
 
 const LABELS: Record<keyof Params, string> = {
@@ -27,7 +27,7 @@ const edit = (key: keyof Params): UniformDeclaration => ({
   label: LABELS[key],
 });
 
-const DRAWS: UniformDeclaration = { key: DRAWS_KEY, glslType: "int", default: 0 };
+const DRAWS: UniformDeclaration = { key: DRAWS_KEY, glslType: "int", default: 0, derived: true };
 
 /** What the cascade reads: changing one of these reruns the pass. */
 export const PASS_KEYS = ["coarse", "medium", "fine", "detailLevel", "haloControl", "noiseBias"] as const;
@@ -43,7 +43,11 @@ export function detailStage(): ProcessingStageContribution {
     reads: "current",
     space: { encoding: "linear", primaries: "rec2020" },
     glsl: INLINE_GLSL,
-    uniforms: [...INLINE_KEYS.map(edit), DRAWS],
+    // Core registers the inline uniforms as the photo's params, which presets,
+    // Copy Settings and History compare with their defaults and name, so every
+    // edit key is declared here, the cascade's too, though the inline reads
+    // only shadows, highlights and the draw count.
+    uniforms: [...EDIT_KEYS.map(edit), DRAWS],
     passes: [
       {
         channels: 4,
@@ -54,6 +58,7 @@ export function detailStage(): ProcessingStageContribution {
         uniforms: PASS_KEYS.map(edit),
       },
     ],
+    deriveUniforms: (values) => ({ [DRAWS_KEY]: drawCount(readUniforms(values)) }),
     dormantWhen: { coarse: 0, medium: 0, fine: 0, shadows: 0, highlights: 0 },
     mask: { maskable: true },
   };

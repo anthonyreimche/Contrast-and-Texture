@@ -1,8 +1,8 @@
 {
   "name": "safelight-contrast-texture",
   "private": true,
-  "version": "1.0.6",
-  "description": "Contrast & Texture extension for Safelight: darktable's scene-referred local contrast.",
+  "version": "1.0.7",
+  "description": "Contrast & Texture extension for Safelight: scene-referred local contrast.",
   "type": "module",
   "scripts": {
     "build": "vite build",

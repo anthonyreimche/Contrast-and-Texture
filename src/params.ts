@@ -1,9 +1,10 @@
 // The param-bag contract. The edit is darktable's params as they are, under the
-// stage's qualified keys; the shaders do commit_params()'s arithmetic. One
-// derived key, `draws`, is the pass's draw count: 0 while the edit changes
-// nothing, so an untouched photo never runs the cascade.
+// stage's qualified keys; the shaders do commit_params()'s arithmetic. The
+// pass's draw count, `draws`, is derived from the edit every frame (stage.ts)
+// and never stored: 0 while the edit changes nothing, so an untouched photo
+// never runs the cascade.
 
-import { DEFAULT_PARAMS, RANGES, drawCount, type Params } from "./model";
+import { DEFAULT_PARAMS, RANGES, type Params } from "./model";
 
 export const EXT_ID = "contrast-texture";
 export const STAGE_ID = `${EXT_ID}.detail`;
@@ -26,31 +27,40 @@ export const qualified = (key: EditKey | typeof DRAWS_KEY): string => `${STAGE_I
 type Bag = Readonly<Record<string, unknown>>;
 type Patch = Record<string, number>;
 
-const clamp = (v: number, key: EditKey) => Math.min(Math.max(v, RANGES[key].min), RANGES[key].max);
+export const clamp = (v: number, key: EditKey) => Math.min(Math.max(v, RANGES[key].min), RANGES[key].max);
 
-/** `bag` is the host's untyped per-photo bag; a missing or non-finite value reads as darktable's default. */
-export function readParams(bag: Bag): Params {
+function readEach(valueOf: (key: EditKey) => unknown): Params {
   const out = { ...DEFAULT_PARAMS };
   for (const key of EDIT_KEYS) {
-    const v = bag[qualified(key)];
+    const v = valueOf(key);
     if (typeof v === "number" && Number.isFinite(v)) out[key] = clamp(v, key);
   }
   return out;
 }
 
-/** The edit and its draw count. */
+/** `bag` is the host's untyped per-photo bag; a missing or non-finite value reads as darktable's default. */
+export const readParams = (bag: Bag): Params => readEach((key) => bag[qualified(key)]);
+
+/** The stage's uniform values by their own keys, as deriveUniforms hands them over. */
+export const readUniforms = (values: Bag): Params => readEach((key) => values[key]);
+
+/** The edit as the bag holds it. */
 export function bagPatch(p: Params): Patch {
   const out: Patch = {};
   for (const key of EDIT_KEYS) out[qualified(key)] = p[key];
-  out[qualified(DRAWS_KEY)] = drawCount(p);
   return out;
 }
 
-/** The draw count the bag's edit needs, when the bag holds a different one. */
+/** What brings the bag's edit within the module's limits, as the panel shows
+ *  it, when the bag holds otherwise. */
 export function rederivePatch(bag: Bag): Patch | null {
-  if (!EDIT_KEYS.some((key) => qualified(key) in bag)) return null;
-  const draws = drawCount(readParams(bag));
-  return bag[qualified(DRAWS_KEY)] === draws ? null : { [qualified(DRAWS_KEY)]: draws };
+  const p = readParams(bag);
+  const out: Patch = {};
+  for (const key of EDIT_KEYS) {
+    const v = bag[qualified(key)];
+    if (typeof v === "number" && Number.isFinite(v) && v !== p[key]) out[qualified(key)] = p[key];
+  }
+  return Object.keys(out).length > 0 ? out : null;
 }
 
 export const resetPatch = (): Patch => bagPatch(DEFAULT_PARAMS);

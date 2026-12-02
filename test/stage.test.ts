@@ -2,9 +2,9 @@
 // can't run GLSL; the GPU spec (test/gpu) renders it.
 
 import { describe, expect, it } from "vitest";
-import { FIR_RADIUS, MAX_DRAWS } from "../src/model";
+import { DEFAULT_PARAMS, FIR_RADIUS, MAX_DRAWS, RANGES, drawCount } from "../src/model";
 import { INLINE_GLSL, MAX_TAPS_PER_DRAW, PASS_GLSL, PASS_HELPERS, REGION_GLSL, glslLiteral } from "../src/glsl";
-import { EDIT_KEYS } from "../src/params";
+import { EDIT_KEYS, qualified, resetPatch, type EditKey } from "../src/params";
 import { INLINE_KEYS, PASS_KEYS, detailStage } from "../src/stage";
 
 const stage = detailStage();
@@ -14,17 +14,73 @@ describe("the stage", () => {
     expect(stage).toMatchObject({ phase: "scene-linear", reads: "current", space: { encoding: "linear", primaries: "rec2020" } });
   });
 
-  it("runs one four-channel pass for as many draws as the bag says", () => {
+  it("runs one four-channel pass for as many draws as the edit needs", () => {
     expect(stage.passes).toHaveLength(1);
     expect(stage.passes?.[0]).toMatchObject({ channels: 4, iterations: { key: "draws", max: MAX_DRAWS } });
   });
 
-  it("declares every edit key once, the cascade's in the pass", () => {
-    const pass = stage.passes?.[0].uniforms?.map((u) => u.key) ?? [];
-    const inline = stage.uniforms.map((u) => u.key);
-    expect(pass).toEqual([...PASS_KEYS]);
-    expect(inline).toEqual([...INLINE_KEYS, "draws"]);
-    expect([...pass, ...INLINE_KEYS].sort()).toEqual([...EDIT_KEYS].sort());
+  // Core registers a stage's inline uniforms as the photo's params: presets and
+  // Copy Settings compare each with its default, and History names it.
+  it("declares every edit key inline, with its label, default and limits, and the cascade's in the pass", () => {
+    const inline = stage.uniforms.filter((u) => u.derived !== true);
+    expect(inline.map((u) => u.key)).toEqual([...EDIT_KEYS]);
+    for (const u of inline) {
+      expect(u.label, u.key).toBeTruthy();
+      expect(u.default, u.key).toBe(DEFAULT_PARAMS[u.key as EditKey]);
+      expect(u.range, u.key).toMatchObject(RANGES[u.key as EditKey]);
+    }
+    expect(stage.passes?.[0].uniforms?.map((u) => u.key)).toEqual([...PASS_KEYS]);
+    expect([...PASS_KEYS, ...INLINE_KEYS].sort()).toEqual([...EDIT_KEYS].sort());
+  });
+
+  // The host rewrites a uniform's key wherever the inline names it.
+  it("names none of the cascade's keys in the inline glsl", () => {
+    for (const key of PASS_KEYS) expect(INLINE_GLSL).not.toMatch(new RegExp(`\\b${key}\\b`));
+  });
+
+  it("works the draw count out from the edit, so no bag stores it", () => {
+    const draws = stage.uniforms.find((u) => u.key === "draws");
+    expect(draws).toMatchObject({ glslType: "int", default: 0, derived: true });
+    expect(draws?.label).toBeUndefined();
+    const values = { ...DEFAULT_PARAMS, coarse: 1, detailLevel: 3 };
+    expect(stage.deriveUniforms?.(values)).toEqual({ draws: drawCount(values) });
+    expect(stage.deriveUniforms?.({ ...DEFAULT_PARAMS })).toEqual({ draws: 0 });
+  });
+
+  it("derives the draw count from the edit within the module's limits", () => {
+    const values = { ...DEFAULT_PARAMS, medium: 9, detailLevel: 0 };
+    expect(stage.deriveUniforms?.(values)).toEqual({ draws: drawCount({ ...DEFAULT_PARAMS, medium: 5, detailLevel: 1 }) });
+  });
+
+  // Core counts a stage's row in Save Preset as changed when a registered
+  // param differs from its default, or when a data key is in the bag at all
+  // (registry.ts, collectPresetStages).
+  describe("in Save Preset", () => {
+    const changed = (bag: Record<string, unknown>) => {
+      const params = stage.uniforms.filter((u) => u.derived !== true);
+      const differs = params.some((u) => {
+        const v = bag[qualified(u.key as EditKey)];
+        return v !== undefined && JSON.stringify(v) !== JSON.stringify(u.default);
+      });
+      const dataKeys = (stage.dataKeys ?? []).map((k) => `${stage.id}.${k}`);
+      return differs || dataKeys.some((k) => bag[k] !== undefined);
+    };
+
+    it("is unchanged after Reset to defaults", () => {
+      expect(changed(resetPatch())).toBe(false);
+      expect(changed({ ...resetPatch(), [qualified("draws")]: 0 })).toBe(false);
+    });
+
+    it("is unchanged with a slider moved and put back", () => {
+      expect(changed({ [qualified("coarse")]: 0, [qualified("noiseBias")]: DEFAULT_PARAMS.noiseBias })).toBe(false);
+    });
+
+    it("is changed by any edit key off its default, the cascade's included", () => {
+      for (const key of EDIT_KEYS) {
+        const moved = key === "detailLevel" ? 4 : DEFAULT_PARAMS[key] + 0.25;
+        expect(changed({ ...resetPatch(), [qualified(key)]: moved }), key).toBe(true);
+      }
+    });
   });
 
   it("is dormant while every gain and slope is 0", () => {

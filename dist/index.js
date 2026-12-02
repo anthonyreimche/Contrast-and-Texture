@@ -116,15 +116,15 @@ function h(e, t) {
 function g(e, t) {
 	return h(e, t).reduce((e, t) => e + t.draws, 1);
 }
-function _(e) {
+function ee(e) {
 	return e.coarse !== 0 || e.medium !== 0 || e.fine !== 0 || e.shadows !== 0 || e.highlights !== 0;
 }
-function v(e) {
-	return _(e) ? Math.min(g(o, e.detailLevel), s) : 0;
+function _(e) {
+	return ee(e) ? Math.min(g(o, e.detailLevel), s) : 0;
 }
 //#endregion
 //#region src/params.ts
-var y = "contrast-texture", b = `${y}.detail`, x = [
+var v = "contrast-texture", y = `${v}.detail`, b = [
 	"coarse",
 	"medium",
 	"fine",
@@ -133,78 +133,80 @@ var y = "contrast-texture", b = `${y}.detail`, x = [
 	"noiseBias",
 	"shadows",
 	"highlights"
-], S = "draws", C = (e) => `${b}.${e}`, w = (e, n) => Math.min(Math.max(e, t[n].min), t[n].max);
-function T(t) {
+], x = "draws", S = (e) => `${y}.${e}`, C = (e, n) => Math.min(Math.max(e, t[n].min), t[n].max);
+function w(t) {
 	let n = { ...e };
-	for (let e of x) {
-		let r = t[C(e)];
-		typeof r == "number" && Number.isFinite(r) && (n[e] = w(r, e));
+	for (let e of b) {
+		let r = t(e);
+		typeof r == "number" && Number.isFinite(r) && (n[e] = C(r, e));
 	}
 	return n;
 }
+var T = (e) => w((t) => e[S(t)]), te = (e) => w((t) => e[t]);
 function E(e) {
 	let t = {};
-	for (let n of x) t[C(n)] = e[n];
-	return t[C(S)] = v(e), t;
+	for (let n of b) t[S(n)] = e[n];
+	return t;
 }
 function D(e) {
-	if (!x.some((t) => C(t) in e)) return null;
-	let t = v(T(e));
-	return e[C("draws")] === t ? null : { [C(S)]: t };
+	let t = T(e), n = {};
+	for (let r of b) {
+		let i = e[S(r)];
+		typeof i == "number" && Number.isFinite(i) && i !== t[r] && (n[S(r)] = t[r]);
+	}
+	return Object.keys(n).length > 0 ? n : null;
 }
 var O = () => E(e), k, A;
-function j(e) {
+function ne(e) {
 	A = e, k = e.react;
 }
 //#endregion
 //#region src/Panel.tsx
-var M = (e, t, n = 1, r = .01, i) => ({
+var j = (e, t) => {
+	let n = (String(t).split(".")[1] ?? "").length, r = 10 ** n;
+	return Number((Math.round(e * r / Math.round(t * r)) * t).toFixed(n));
+}, M = 5, N = (e) => e > 0 ? `+${e}` : String(e);
+function P(e, t) {
+	let n = t, r = j(e, n);
+	for (; n < 1 && N(r).length > M;) n = Math.min(n * 10, 1), r = j(e, n);
+	return r;
+}
+var F = (e, t, n = 1, r = .01, i) => ({
 	key: e,
 	label: t,
 	factor: n,
 	step: r,
 	tip: i
-}), N = (e) => `${e} Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.`, P = [
-	M("detailLevel", "Detail level", 1, .01, N("The size of detail the other sliders work on.")),
-	M("highlights", "Highlights"),
-	M("shadows", "Shadows")
-], F = [
-	M("coarse", "Coarse", 100, 1),
-	M("medium", "Medium", 100, 1),
-	M("fine", "Fine", 100, 1)
-], I = [M("haloControl", "Halo control", 100, 1, N("Higher holds edges more strictly, so no halos.")), M("noiseBias", "Noise bias", 1, 1e-4, N("Keeps shadow noise from being boosted as detail."))];
-function L() {
-	let { Slider: t } = A.components, { Section: r } = A.ui, i = A.develop.useParamScope(), a = T(i.getParams()), o = (r) => {
-		let o = n[r.key], s = /* @__PURE__ */ k.createElement(t, {
-			key: r.key,
-			label: r.label,
-			value: a[r.key] * r.factor,
-			min: o.min * r.factor,
-			max: o.max * r.factor,
-			step: r.step,
-			defaultValue: e[r.key] * r.factor,
-			onChange: (e) => {
-				let t = {
-					...T(i.getParams()),
-					[r.key]: e / r.factor
-				};
-				i.setParams({
-					[C(r.key)]: t[r.key],
-					[C(S)]: v(t)
-				});
-			},
-			onCommit: () => i.commit(`Contrast & Texture ${r.label.toLowerCase()}`)
+}), I = (e) => `${e} Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.`, L = [
+	F("detailLevel", "Detail level", 1, .01, I("The size of detail the other sliders work on.")),
+	F("highlights", "Highlights"),
+	F("shadows", "Shadows")
+], R = [
+	F("coarse", "Coarse", 100, 1),
+	F("medium", "Medium", 100, 1),
+	F("fine", "Fine", 100, 1)
+], z = [F("haloControl", "Halo control", 100, 1, I("Higher holds edges more strictly, so no halos.")), F("noiseBias", "Noise bias", 1e3, .1, I("Keeps shadow noise from being boosted as detail. In thousandths."))], B = "Contrast & Texture";
+function V() {
+	let { Panel: t, Slider: r } = A.components, { Section: i, Stack: a } = A.ui, o = A.develop.useParamScope(), s = T(o.getParams()), c = (t) => {
+		let i = n[t.key];
+		return /* @__PURE__ */ k.createElement(r, {
+			key: t.key,
+			label: t.label,
+			title: t.tip,
+			value: P(s[t.key] * t.factor, t.step),
+			min: i.min * t.factor,
+			max: i.max * t.factor,
+			step: t.step,
+			defaultValue: P(e[t.key] * t.factor, t.step),
+			onChange: (e) => o.setParams({ [S(t.key)]: C(P(e, t.step) / t.factor, t.key) }),
+			onCommit: () => o.commit(`${B} ${t.label.toLowerCase()}`)
 		});
-		return r.tip ? /* @__PURE__ */ k.createElement("div", {
-			key: r.key,
-			title: r.tip
-		}, s) : s;
-	};
-	return /* @__PURE__ */ k.createElement("div", { style: { padding: 8 } }, P.map(o), /* @__PURE__ */ k.createElement(r, { title: "Local contrast" }, F.map(o)), /* @__PURE__ */ k.createElement(r, { title: "Filter" }, I.map(o)));
+	}, l = /* @__PURE__ */ k.createElement(a, { gap: 4 }, /* @__PURE__ */ k.createElement(a, { gap: 2 }, L.map(c)), /* @__PURE__ */ k.createElement(i, { title: "Local contrast" }, /* @__PURE__ */ k.createElement(a, { gap: 2 }, R.map(c))), /* @__PURE__ */ k.createElement(i, { title: "Filter" }, /* @__PURE__ */ k.createElement(a, { gap: 2 }, z.map(c))));
+	return o.maskId === null ? /* @__PURE__ */ k.createElement(t, { title: B }, l) : l;
 }
 //#endregion
 //#region src/glsl.ts
-function R(e) {
+function H(e) {
 	let t = e.toPrecision(10);
 	if (/e/i.test(t)) {
 		let [e, n] = t.split(/e/i);
@@ -212,7 +214,7 @@ function R(e) {
 	}
 	return t.includes(".") ? t.replace(/0+$/, "").replace(/\.$/, ".0") : `${t}.0`;
 }
-var z = R, B = z(2 ** -16), V = `
+var U = H, W = U(2 ** -16), G = 65504, K = `
 // Every int below is highp: the programs' ints are mediump, 16 bits on a driver
 // that honours it (Mesa), which wraps 3 * ds.x and 1 << 3j and rounds float(n)
 // above 2048.
@@ -239,7 +241,7 @@ float ctxRadius(float base, int level) { return base * ctxPow2(level); }
 int ctxMaxLevel(float base) {
   float r = base;
   for (int l = 0; l < 20; l++) {
-    if (r < ${z(2)}) return l;
+    if (r < ${U(2)}) return l;
     r *= 0.5;
   }
   return 19;
@@ -272,7 +274,7 @@ int ctxScanLevels(float base) {
 // taps: ceil(log2(SCAN_REACH * dsSigma / 1.695)). The grid's sigma halves a
 // level, so it is the coarsest level's count less the level. Every draw works
 // the schedule out per texel; this keeps it to integer steps and one log2.
-int ctxSteps0(float base) { return int(ceil(log2(${z(u / 6.78)} * base))); }
+int ctxSteps0(float base) { return int(ceil(log2(${U(u / 6.78)} * base))); }
 int ctxSteps(int level, int scanLevels, int steps0) {
   return level < scanLevels ? clamp(steps0 - level, 1, 16) : 0;
 }
@@ -288,9 +290,9 @@ float ctxBand(int band, int level) {
   float m = ctxMaxDetail();
   float t = m == 0.0 ? 0.5 : float(level) / m - 0.5;
   t = clamp(t, -0.5, 0.5);
-  float w = band == 0 ? (t < 0.0 ? sin(${z(Math.PI)} * t) : 0.0)
-          : band == 1 ? cos(${z(Math.PI)} * t)
-          : (t >= 0.0 ? sin(${z(Math.PI)} * t) : 0.0);
+  float w = band == 0 ? (t < 0.0 ? sin(${U(Math.PI)} * t) : 0.0)
+          : band == 1 ? cos(${U(Math.PI)} * t)
+          : (t >= 0.0 ? sin(${U(Math.PI)} * t) : 0.0);
   return w * w;
 }
 float ctxGain(int level) {
@@ -372,8 +374,8 @@ void ctxTaps(int j, int n, int m, out int lo, out int hi, out float wLo, out flo
 }
 // The guided filter's mean and variance at a grid texel.
 vec2 ctxStats(ivec2 t) {
-  vec2 s = ctxStatsAt(t) / ${z(8)};
-  return vec2(s.x, s.y / ${z(8)} - s.x * s.x);
+  vec2 s = ctxStatsAt(t) / ${U(8)};
+  return vec2(s.x, s.y / ${U(8)} - s.x * s.x);
 }
 // darktable's Deriche coefficients (gaussian.c, order 0): a0..a3, and r = e^−α.
 void ctxDeriche(float sigma, out vec4 a, out float r) {
@@ -384,7 +386,7 @@ void ctxDeriche(float sigma, out vec4 a, out float r) {
   a = vec4(k, k * (alpha - 1.0) * ema, k * (alpha + 1.0) * ema, -k * ema2);
   r = ema;
 }
-`, H = "return ctxRegion();", U = `
+`, q = "return ctxRegion();", J = `
 ivec2 q = ivec2(gl_FragCoord.xy);
 ivec2 size = ivec2(floor(1.0 / uTexel + 0.5));
 int level, phase, maxLevel, total;
@@ -397,7 +399,7 @@ int steps = ctxSteps(level, ctxScanLevels(base), ctxSteps0(base));
 int blur = ctxBlurDraws(steps);
 if (level == -1) {
   // compute_luminance(): the RGB norm over sqrt(3), plus the finest level's bias.
-  float lum = max(length(c.rgb), ${B}) * ${z(1 / Math.sqrt(3))} + ctxNoiseBias(maxLevel);
+  float lum = max(length(c.rgb), ${W}) * ${U(1 / Math.sqrt(3))} + ctxNoiseBias(maxLevel);
   c = vec4(0.0, 0.0, lum, 0.0);
 } else if (level >= 0) {
   if (phase == 0) {
@@ -409,7 +411,7 @@ if (level == -1) {
       ctxTaps(q.y, ds.y, size.y, y0, y1, wy0, wy1);
       float v = wy1 * (ctxAt(ivec2(x0, y1)).z * wx0 + ctxAt(ivec2(x1, y1)).z * wx1)
               + wy0 * (ctxAt(ivec2(x0, y0)).z * wx0 + ctxAt(ivec2(x1, y0)).z * wx1);
-      float s = v * ${z(8)};
+      float s = v * ${U(8)};
       c.xy = vec2(s, s);
     }
   } else if (phase <= blur) {
@@ -485,43 +487,48 @@ if (level == -1) {
     vec2 st = wy1 * (ctxStats(ivec2(x0, y1)) * wx0 + ctxStats(ivec2(x1, y1)) * wx1)
             + wy0 * (ctxStats(ivec2(x0, y0)) * wx0 + ctxStats(ivec2(x1, y0)) * wx1);
     float lum = c.z;
-    float feather = ${z(.2)} * exp2(-haloControl);
+    float feather = ${U(.2)} * exp2(-haloControl);
     float norm = max(st.x * lum, 1.0e-6);
     // Half-float statistics can leave the variance a little below 0, where
     // darktable's float32 has it at about 0.
     float v = max(st.y / norm, 0.0);
     float k = v / (v + feather);
-    float smoothed = max(lum * k + (st.x - k * st.x), ${B});
+    float smoothed = max(lum * k + (st.x - k * st.x), ${W});
     float bias = ctxNoiseBias(level);
     float power = smoothed * smoothed;
-    float wiener = max(power - bias * bias, 0.0) / max(power, ${B});
-    float detail = clamp(log2(max(lum, ${B})) - log2(max(smoothed, ${B})), -5.0, 5.0);
+    float wiener = max(power - bias * bias, 0.0) / max(power, ${W});
+    float detail = clamp(log2(max(lum, ${W})) - log2(max(smoothed, ${W})), -5.0, 5.0);
     float sum = c.w + ctxGain(level) * (wiener * detail);
     if (level > 0) {
       c = vec4(0.0, 0.0, smoothed - (bias - ctxNoiseBias(level - 1)), sum);
     } else {
-      c = vec4(sum, smoothed, log2(bias + ${z(i)}), 0.0);
+      c = vec4(sum, smoothed, log2(bias + ${U(i)}), 0.0);
     }
   }
 }
-`, W = z(r), G = `
+`, Y = U(r), X = `
 if (draws > 0) {
-  float ev = log2(max(stageResult.y, ${B})) - stageResult.z;
+  float ev = log2(max(stageResult.y, ${W})) - stageResult.z;
   float slopeShadows = exp2(-shadows);
   float slopeHighlights = exp2(highlights);
   float curve;
-  if (ev <= -${W}) {
+  if (ev <= -${Y}) {
     curve = slopeShadows * ev;
-  } else if (ev >= ${W}) {
+  } else if (ev >= ${Y}) {
     curve = slopeHighlights * ev;
   } else {
-    float shifted = ev + ${W};
-    curve = -slopeShadows * ${W} + slopeShadows * shifted
-          + (slopeHighlights - slopeShadows) / (4.0 * ${W}) * shifted * shifted;
+    float shifted = ev + ${Y};
+    curve = -slopeShadows * ${Y} + slopeShadows * shifted
+          + (slopeHighlights - slopeShadows) / (4.0 * ${Y}) * shifted * shifted;
   }
-  lin *= exp2(stageResult.x + (curve - ev));
+  // A gain of 2^128 or more is inf in float32: highlights at +5 reach it a few
+  // stops over the pivot. The gain stops where the largest channel reaches
+  // MAX_OUTPUT, so colours keep their ratios and none is pushed down.
+  float peak = max(max(abs(lin.r), abs(lin.g)), abs(lin.b));
+  float headroom = max(log2(${U(G)} / max(peak, ${W})), 0.0);
+  lin *= exp2(min(stageResult.x + (curve - ev), headroom));
 }
-`, K = {
+`, re = {
 	coarse: "Coarse",
 	medium: "Medium",
 	fine: "Fine",
@@ -530,7 +537,7 @@ if (draws > 0) {
 	noiseBias: "Noise bias",
 	shadows: "Shadows",
 	highlights: "Highlights"
-}, q = (n) => ({
+}, Z = (n) => ({
 	key: n,
 	glslType: "float",
 	default: e[n],
@@ -538,22 +545,23 @@ if (draws > 0) {
 		...t[n],
 		step: n === "noiseBias" ? 1e-4 : .01
 	},
-	label: K[n]
-}), J = {
-	key: S,
+	label: re[n]
+}), ie = {
+	key: x,
 	glslType: "int",
-	default: 0
-}, Y = [
+	default: 0,
+	derived: !0
+}, ae = [
 	"coarse",
 	"medium",
 	"fine",
 	"detailLevel",
 	"haloControl",
 	"noiseBias"
-], X = ["shadows", "highlights"];
-function Z() {
+];
+function oe() {
 	return {
-		id: b,
+		id: y,
 		name: "Contrast & Texture",
 		phase: "scene-linear",
 		priority: 55,
@@ -562,19 +570,20 @@ function Z() {
 			encoding: "linear",
 			primaries: "rec2020"
 		},
-		glsl: G,
-		uniforms: [...X.map(q), J],
+		glsl: X,
+		uniforms: [...b.map(Z), ie],
 		passes: [{
 			channels: 4,
-			glsl: U,
-			helpers: V,
-			region: H,
+			glsl: J,
+			helpers: K,
+			region: q,
 			iterations: {
-				key: S,
+				key: x,
 				max: s
 			},
-			uniforms: Y.map(q)
+			uniforms: ae.map(Z)
 		}],
+		deriveUniforms: (e) => ({ [x]: _(te(e)) }),
 		dormantWhen: {
 			coarse: 0,
 			medium: 0,
@@ -587,26 +596,26 @@ function Z() {
 }
 //#endregion
 //#region src/index.tsx
-var Q = `${y}.panel`, $ = null;
-function ee() {
+var Q = `${v}.panel`, $ = null;
+function se() {
 	let e = A.stores.useDevelopStore.getState();
 	e.setDynParams(O()), e.commitEdit("Contrast & Texture reset");
 }
-function te(e) {
-	j(e), e.registerProcessingStage(Z()), e.registerPanel({
+function ce(e) {
+	ne(e), e.registerProcessingStage(oe()), e.registerPanel({
 		id: Q,
-		title: "Contrast & Texture",
-		component: L,
+		title: B,
+		component: V,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 280
 		},
 		modules: ["develop"],
-		onReset: ee,
+		onReset: se,
 		mask: {
-			component: L,
-			owns: [...x.map(C), C(S)]
+			component: V,
+			owns: b.map(S)
 		}
 	}), $?.(), $ = e.stores.useDevelopStore.subscribe((e, t) => {
 		if (e.params.masks !== t.params.masks) for (let n of e.params.masks) {
@@ -619,10 +628,10 @@ function te(e) {
 		n && e.setDynParams(n);
 	});
 }
-function ne() {
+function le() {
 	$?.(), $ = null;
 }
 //#endregion
-export { Q as PANEL_ID, te as activate, ne as deactivate };
+export { Q as PANEL_ID, ce as activate, le as deactivate };
 
 //# sourceMappingURL=index.js.map
