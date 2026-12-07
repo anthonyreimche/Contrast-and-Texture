@@ -537,6 +537,27 @@ if (draws > 0) {
 	noiseBias: "Noise bias",
 	shadows: "Shadows",
 	highlights: "Highlights"
+}, ie = {
+	coarse: {
+		scale: 100,
+		decimals: 0
+	},
+	medium: {
+		scale: 100,
+		decimals: 0
+	},
+	fine: {
+		scale: 100,
+		decimals: 0
+	},
+	haloControl: {
+		scale: 100,
+		decimals: 0
+	},
+	noiseBias: {
+		scale: 1e3,
+		decimals: 1
+	}
 }, Z = (n) => ({
 	key: n,
 	glslType: "float",
@@ -545,13 +566,14 @@ if (draws > 0) {
 		...t[n],
 		step: n === "noiseBias" ? 1e-4 : .01
 	},
-	label: re[n]
-}), ie = {
+	label: re[n],
+	display: ie[n]
+}), ae = {
 	key: x,
 	glslType: "int",
 	default: 0,
 	derived: !0
-}, ae = [
+}, oe = [
 	"coarse",
 	"medium",
 	"fine",
@@ -559,7 +581,7 @@ if (draws > 0) {
 	"haloControl",
 	"noiseBias"
 ];
-function oe() {
+function se() {
 	return {
 		id: y,
 		name: "Contrast & Texture",
@@ -571,7 +593,7 @@ function oe() {
 			primaries: "rec2020"
 		},
 		glsl: X,
-		uniforms: [...b.map(Z), ie],
+		uniforms: [...b.map(Z), ae],
 		passes: [{
 			channels: 4,
 			glsl: J,
@@ -581,7 +603,7 @@ function oe() {
 				key: x,
 				max: s
 			},
-			uniforms: ae.map(Z)
+			uniforms: oe.map(Z)
 		}],
 		deriveUniforms: (e) => ({ [x]: _(te(e)) }),
 		dormantWhen: {
@@ -597,12 +619,12 @@ function oe() {
 //#endregion
 //#region src/index.tsx
 var Q = `${v}.panel`, $ = null;
-function se() {
+function ce() {
 	let e = A.stores.useDevelopStore.getState();
-	e.setDynParams(O()), e.commitEdit("Contrast & Texture reset");
+	e.setDynParams(O()), e.commitEdit("Contrast & Texture reset", { detail: "All settings" });
 }
-function ce(e) {
-	ne(e), e.registerProcessingStage(oe()), e.registerPanel({
+function le(e) {
+	ne(e), e.registerProcessingStage(se()), e.registerPanel({
 		id: Q,
 		title: B,
 		component: V,
@@ -612,7 +634,7 @@ function ce(e) {
 			width: 280
 		},
 		modules: ["develop"],
-		onReset: se,
+		onReset: ce,
 		mask: {
 			component: V,
 			owns: b.map(S)
@@ -628,10 +650,10 @@ function ce(e) {
 		n && e.setDynParams(n);
 	});
 }
-function le() {
+function ue() {
 	$?.(), $ = null;
 }
 //#endregion
-export { Q as PANEL_ID, ce as activate, le as deactivate };
+export { Q as PANEL_ID, le as activate, ue as deactivate };
 
 //# sourceMappingURL=index.js.map

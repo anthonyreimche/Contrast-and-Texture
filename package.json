@@ -1,7 +1,7 @@
 {
   "name": "safelight-contrast-texture",
   "private": true,
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Contrast & Texture extension for Safelight: scene-referred local contrast.",
   "type": "module",
   "scripts": {

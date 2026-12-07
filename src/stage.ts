@@ -6,7 +6,7 @@
 import { INLINE_GLSL, PASS_GLSL, PASS_HELPERS, REGION_GLSL } from "./glsl";
 import { DEFAULT_PARAMS, MAX_DRAWS, RANGES, drawCount, type Params } from "./model";
 import { DRAWS_KEY, EDIT_KEYS, STAGE_ID, readUniforms } from "./params";
-import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
+import type { ParamDisplay, ProcessingStageContribution, UniformDeclaration } from "./safelight";
 
 const LABELS: Record<keyof Params, string> = {
   coarse: "Coarse",
@@ -19,12 +19,22 @@ const LABELS: Record<keyof Params, string> = {
   highlights: "Highlights",
 };
 
+/** The sliders' units, where they show more than the stored value. */
+const DISPLAYS: Partial<Record<keyof Params, ParamDisplay>> = {
+  coarse: { scale: 100, decimals: 0 },
+  medium: { scale: 100, decimals: 0 },
+  fine: { scale: 100, decimals: 0 },
+  haloControl: { scale: 100, decimals: 0 },
+  noiseBias: { scale: 1000, decimals: 1 },
+};
+
 const edit = (key: keyof Params): UniformDeclaration => ({
   key,
   glslType: "float",
   default: DEFAULT_PARAMS[key],
   range: { ...RANGES[key], step: key === "noiseBias" ? 0.0001 : 0.01 },
   label: LABELS[key],
+  display: DISPLAYS[key],
 });
 
 const DRAWS: UniformDeclaration = { key: DRAWS_KEY, glslType: "int", default: 0, derived: true };

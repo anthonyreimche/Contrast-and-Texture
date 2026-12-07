@@ -33,6 +33,15 @@ describe("the stage", () => {
     expect([...PASS_KEYS, ...INLINE_KEYS].sort()).toEqual([...EDIT_KEYS].sort());
   });
 
+  // The sliders show the band amounts and the halo control x100, the noise bias
+  // in thousandths; History and the readouts read the same through `display`.
+  it("shows each value as its slider does", () => {
+    const display = (key: string) => stage.uniforms.find((u) => u.key === key)?.display;
+    for (const key of ["coarse", "medium", "fine", "haloControl"]) expect(display(key), key).toEqual({ scale: 100, decimals: 0 });
+    expect(display("noiseBias")).toEqual({ scale: 1000, decimals: 1 });
+    for (const key of ["detailLevel", "shadows", "highlights"]) expect(display(key), key).toBeUndefined();
+  });
+
   // The host rewrites a uniform's key wherever the inline names it.
   it("names none of the cascade's keys in the inline glsl", () => {
     for (const key of PASS_KEYS) expect(INLINE_GLSL).not.toMatch(new RegExp(`\\b${key}\\b`));
