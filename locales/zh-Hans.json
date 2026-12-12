@@ -1,0 +1,16 @@
+{
+  "Contrast & Texture": "对比度与纹理",
+  "Detail level": "细节级别",
+  "Highlights": "高光",
+  "Shadows": "阴影",
+  "Coarse": "粗糙",
+  "Medium": "中等",
+  "Fine": "精细",
+  "Halo control": "光晕控制",
+  "Noise bias": "噪点偏移",
+  "Local contrast": "局部对比度",
+  "Filter": "滤波",
+  "The size of detail the other sliders work on. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.": "其他滑块作用的细节大小。粗糙、中等、精细、高光和阴影均为 0 时不起作用。",
+  "Higher holds edges more strictly, so no halos. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.": "数值越高，边缘保持越严格，不会产生光晕。粗糙、中等、精细、高光和阴影均为 0 时不起作用。",
+  "Keeps shadow noise from being boosted as detail. In thousandths. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.": "防止阴影中的噪点被当作细节增强。以千分之一为单位。粗糙、中等、精细、高光和阴影均为 0 时不起作用。"
+}

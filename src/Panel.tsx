@@ -53,10 +53,8 @@ function snapShown(v: number, step: number): number {
 
 const control = (key: keyof Params, label: string, factor = 1, step = 0.01, tip?: string): Control => ({ key, label, factor, step, tip });
 
-const shapes = (what: string) => `${what} Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.`;
-
 const BASE: Control[] = [
-  control("detailLevel", "Detail level", 1, 0.01, shapes("The size of detail the other sliders work on.")),
+  control("detailLevel", "Detail level", 1, 0.01, "The size of detail the other sliders work on. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0."),
   control("highlights", "Highlights"),
   control("shadows", "Shadows"),
 ];
@@ -66,8 +64,8 @@ const BANDS: Control[] = [
   control("fine", "Fine", 100, 1),
 ];
 const FILTER: Control[] = [
-  control("haloControl", "Halo control", 100, 1, shapes("Higher holds edges more strictly, so no halos.")),
-  control("noiseBias", "Noise bias", 1000, 0.1, shapes("Keeps shadow noise from being boosted as detail. In thousandths.")),
+  control("haloControl", "Halo control", 100, 1, "Higher holds edges more strictly, so no halos. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0."),
+  control("noiseBias", "Noise bias", 1000, 0.1, "Keeps shadow noise from being boosted as detail. In thousandths. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0."),
 ];
 
 export const TITLE = "Contrast & Texture";
@@ -77,14 +75,15 @@ export function ContrastTexturePanel() {
   const { Section, Stack } = api.ui;
   const scope = api.develop.useParamScope();
   const params = readParams(scope.getParams());
+  const t = api.i18n.useT();
 
   const slider = (c: Control) => {
     const range = SOFT_RANGES[c.key];
     return (
       <Slider
         key={c.key}
-        label={c.label}
-        title={c.tip}
+        label={t(c.label)}
+        title={c.tip && t(c.tip)}
         value={snapShown(params[c.key] * c.factor, c.step)}
         min={range.min * c.factor}
         max={range.max * c.factor}
@@ -99,14 +98,14 @@ export function ContrastTexturePanel() {
   const content = (
     <Stack gap={4}>
       <Stack gap={2}>{BASE.map(slider)}</Stack>
-      <Section title="Local contrast">
+      <Section title={t("Local contrast")}>
         <Stack gap={2}>{BANDS.map(slider)}</Stack>
       </Section>
-      <Section title="Filter">
+      <Section title={t("Filter")}>
         <Stack gap={2}>{FILTER.map(slider)}</Stack>
       </Section>
     </Stack>
   );
 
-  return scope.maskId === null ? <Panel title={TITLE}>{content}</Panel> : content;
+  return scope.maskId === null ? <Panel id={TITLE} title={t(TITLE)}>{content}</Panel> : content;
 }

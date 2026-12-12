@@ -1,0 +1,16 @@
+{
+  "Contrast & Texture": "Contraste et texture",
+  "Detail level": "Niveau de détail",
+  "Highlights": "Hautes lumières",
+  "Shadows": "Ombres",
+  "Coarse": "Grossier",
+  "Medium": "Moyen",
+  "Fine": "Fin",
+  "Halo control": "Contrôle des halos",
+  "Noise bias": "Biais de bruit",
+  "Local contrast": "Contraste local",
+  "Filter": "Filtre",
+  "The size of detail the other sliders work on. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.": "La taille des détails sur lesquels agissent les autres curseurs. Sans effet tant que Grossier, Moyen, Fin, Hautes lumières et Ombres sont tous à 0.",
+  "Higher holds edges more strictly, so no halos. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.": "Une valeur plus élevée préserve les bords plus strictement, sans halos. Sans effet tant que Grossier, Moyen, Fin, Hautes lumières et Ombres sont tous à 0.",
+  "Keeps shadow noise from being boosted as detail. In thousandths. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.": "Empêche le bruit des ombres d'être renforcé comme du détail. En millièmes. Sans effet tant que Grossier, Moyen, Fin, Hautes lumières et Ombres sont tous à 0."
+}

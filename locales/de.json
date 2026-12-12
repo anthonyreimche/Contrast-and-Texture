@@ -1,0 +1,16 @@
+{
+  "Contrast & Texture": "Kontrast und Textur",
+  "Detail level": "Detailstufe",
+  "Highlights": "Lichter",
+  "Shadows": "Tiefen",
+  "Coarse": "Grob",
+  "Medium": "Mittel",
+  "Fine": "Fein",
+  "Halo control": "Halokontrolle",
+  "Noise bias": "Rauschversatz",
+  "Local contrast": "Lokaler Kontrast",
+  "Filter": "Filter",
+  "The size of detail the other sliders work on. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.": "Die Detailgröße, auf die die anderen Regler wirken. Ohne Wirkung, solange Grob, Mittel, Fein, Lichter und Tiefen alle auf 0 stehen.",
+  "Higher holds edges more strictly, so no halos. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.": "Höhere Werte halten Kanten strenger, sodass keine Halos entstehen. Ohne Wirkung, solange Grob, Mittel, Fein, Lichter und Tiefen alle auf 0 stehen.",
+  "Keeps shadow noise from being boosted as detail. In thousandths. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.": "Verhindert, dass Rauschen in den Tiefen als Detail verstärkt wird. In Tausendsteln. Ohne Wirkung, solange Grob, Mittel, Fein, Lichter und Tiefen alle auf 0 stehen."
+}

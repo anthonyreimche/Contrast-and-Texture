@@ -91,13 +91,13 @@ function d(e) {
 	let t = u * e / 1.695;
 	return Math.min(Math.max(1, Math.ceil(Math.log2(t))), 16);
 }
-function f(e) {
+function ee(e) {
 	return Math.ceil(e / 3);
 }
-function p(e) {
-	return e === 0 ? 2 : 2 * (1 + f(e));
+function te(e) {
+	return e === 0 ? 2 : 2 * (1 + ee(e));
 }
-function m(e, t, n) {
+function f(e, t, n) {
 	let r = c(e, t, n), i = Math.max(Math.min(r, 4), 1), a = Math.max(r / i, 1), o = a > 1 ? d(a) : 0;
 	return {
 		level: n,
@@ -105,26 +105,26 @@ function m(e, t, n) {
 		scaling: i,
 		dsSigma: a,
 		steps: o,
-		draws: 2 + p(o)
+		draws: 2 + te(o)
 	};
 }
-function h(e, t) {
+function p(e, t) {
 	let n = [];
-	for (let r = l(e, t); r >= 0; r--) n.push(m(e, t, r));
+	for (let r = l(e, t); r >= 0; r--) n.push(f(e, t, r));
 	return n;
 }
-function g(e, t) {
-	return h(e, t).reduce((e, t) => e + t.draws, 1);
+function m(e, t) {
+	return p(e, t).reduce((e, t) => e + t.draws, 1);
 }
-function ee(e) {
+function h(e) {
 	return e.coarse !== 0 || e.medium !== 0 || e.fine !== 0 || e.shadows !== 0 || e.highlights !== 0;
 }
-function _(e) {
-	return ee(e) ? Math.min(g(o, e.detailLevel), s) : 0;
+function g(e) {
+	return h(e) ? Math.min(m(o, e.detailLevel), s) : 0;
 }
 //#endregion
 //#region src/params.ts
-var v = "contrast-texture", y = `${v}.detail`, b = [
+var _ = "contrast-texture", v = `${_}.detail`, y = [
 	"coarse",
 	"medium",
 	"fine",
@@ -133,80 +133,83 @@ var v = "contrast-texture", y = `${v}.detail`, b = [
 	"noiseBias",
 	"shadows",
 	"highlights"
-], x = "draws", S = (e) => `${y}.${e}`, C = (e, n) => Math.min(Math.max(e, t[n].min), t[n].max);
-function w(t) {
+], b = "draws", x = (e) => `${v}.${e}`, S = (e, n) => Math.min(Math.max(e, t[n].min), t[n].max);
+function C(t) {
 	let n = { ...e };
-	for (let e of b) {
+	for (let e of y) {
 		let r = t(e);
-		typeof r == "number" && Number.isFinite(r) && (n[e] = C(r, e));
+		typeof r == "number" && Number.isFinite(r) && (n[e] = S(r, e));
 	}
 	return n;
 }
-var T = (e) => w((t) => e[S(t)]), te = (e) => w((t) => e[t]);
+var w = (e) => C((t) => e[x(t)]), T = (e) => C((t) => e[t]);
 function E(e) {
 	let t = {};
-	for (let n of b) t[S(n)] = e[n];
+	for (let n of y) t[x(n)] = e[n];
 	return t;
 }
 function D(e) {
-	let t = T(e), n = {};
-	for (let r of b) {
-		let i = e[S(r)];
-		typeof i == "number" && Number.isFinite(i) && i !== t[r] && (n[S(r)] = t[r]);
+	let t = w(e), n = {};
+	for (let r of y) {
+		let i = e[x(r)];
+		typeof i == "number" && Number.isFinite(i) && i !== t[r] && (n[x(r)] = t[r]);
 	}
 	return Object.keys(n).length > 0 ? n : null;
 }
-var O = () => E(e), k, A;
-function ne(e) {
-	A = e, k = e.react;
+var ne = () => E(e), O, k;
+function re(e) {
+	k = e, O = e.react;
 }
 //#endregion
 //#region src/Panel.tsx
-var j = (e, t) => {
+var A = (e, t) => {
 	let n = (String(t).split(".")[1] ?? "").length, r = 10 ** n;
 	return Number((Math.round(e * r / Math.round(t * r)) * t).toFixed(n));
-}, M = 5, N = (e) => e > 0 ? `+${e}` : String(e);
-function P(e, t) {
-	let n = t, r = j(e, n);
-	for (; n < 1 && N(r).length > M;) n = Math.min(n * 10, 1), r = j(e, n);
+}, j = 5, M = (e) => e > 0 ? `+${e}` : String(e);
+function N(e, t) {
+	let n = t, r = A(e, n);
+	for (; n < 1 && M(r).length > j;) n = Math.min(n * 10, 1), r = A(e, n);
 	return r;
 }
-var F = (e, t, n = 1, r = .01, i) => ({
+var P = (e, t, n = 1, r = .01, i) => ({
 	key: e,
 	label: t,
 	factor: n,
 	step: r,
 	tip: i
-}), I = (e) => `${e} Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.`, L = [
-	F("detailLevel", "Detail level", 1, .01, I("The size of detail the other sliders work on.")),
-	F("highlights", "Highlights"),
-	F("shadows", "Shadows")
-], R = [
-	F("coarse", "Coarse", 100, 1),
-	F("medium", "Medium", 100, 1),
-	F("fine", "Fine", 100, 1)
-], z = [F("haloControl", "Halo control", 100, 1, I("Higher holds edges more strictly, so no halos.")), F("noiseBias", "Noise bias", 1e3, .1, I("Keeps shadow noise from being boosted as detail. In thousandths."))], B = "Contrast & Texture";
-function V() {
-	let { Panel: t, Slider: r } = A.components, { Section: i, Stack: a } = A.ui, o = A.develop.useParamScope(), s = T(o.getParams()), c = (t) => {
+}), F = [
+	P("detailLevel", "Detail level", 1, .01, "The size of detail the other sliders work on. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0."),
+	P("highlights", "Highlights"),
+	P("shadows", "Shadows")
+], I = [
+	P("coarse", "Coarse", 100, 1),
+	P("medium", "Medium", 100, 1),
+	P("fine", "Fine", 100, 1)
+], L = [P("haloControl", "Halo control", 100, 1, "Higher holds edges more strictly, so no halos. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0."), P("noiseBias", "Noise bias", 1e3, .1, "Keeps shadow noise from being boosted as detail. In thousandths. Does nothing while Coarse, Medium, Fine, Highlights and Shadows are all 0.")], R = "Contrast & Texture";
+function z() {
+	let { Panel: t, Slider: r } = k.components, { Section: i, Stack: a } = k.ui, o = k.develop.useParamScope(), s = w(o.getParams()), c = k.i18n.useT(), l = (t) => {
 		let i = n[t.key];
-		return /* @__PURE__ */ k.createElement(r, {
+		return /* @__PURE__ */ O.createElement(r, {
 			key: t.key,
-			label: t.label,
-			title: t.tip,
-			value: P(s[t.key] * t.factor, t.step),
+			label: c(t.label),
+			title: t.tip && c(t.tip),
+			value: N(s[t.key] * t.factor, t.step),
 			min: i.min * t.factor,
 			max: i.max * t.factor,
 			step: t.step,
-			defaultValue: P(e[t.key] * t.factor, t.step),
-			onChange: (e) => o.setParams({ [S(t.key)]: C(P(e, t.step) / t.factor, t.key) }),
-			onCommit: () => o.commit(`${B} ${t.label.toLowerCase()}`)
+			defaultValue: N(e[t.key] * t.factor, t.step),
+			onChange: (e) => o.setParams({ [x(t.key)]: S(N(e, t.step) / t.factor, t.key) }),
+			onCommit: () => o.commit(`${R} ${t.label.toLowerCase()}`)
 		});
-	}, l = /* @__PURE__ */ k.createElement(a, { gap: 4 }, /* @__PURE__ */ k.createElement(a, { gap: 2 }, L.map(c)), /* @__PURE__ */ k.createElement(i, { title: "Local contrast" }, /* @__PURE__ */ k.createElement(a, { gap: 2 }, R.map(c))), /* @__PURE__ */ k.createElement(i, { title: "Filter" }, /* @__PURE__ */ k.createElement(a, { gap: 2 }, z.map(c))));
-	return o.maskId === null ? /* @__PURE__ */ k.createElement(t, { title: B }, l) : l;
+	}, u = /* @__PURE__ */ O.createElement(a, { gap: 4 }, /* @__PURE__ */ O.createElement(a, { gap: 2 }, F.map(l)), /* @__PURE__ */ O.createElement(i, { title: c("Local contrast") }, /* @__PURE__ */ O.createElement(a, { gap: 2 }, I.map(l))), /* @__PURE__ */ O.createElement(i, { title: c("Filter") }, /* @__PURE__ */ O.createElement(a, { gap: 2 }, L.map(l))));
+	return o.maskId === null ? /* @__PURE__ */ O.createElement(t, {
+		id: R,
+		title: c(R)
+	}, u) : u;
 }
 //#endregion
 //#region src/glsl.ts
-function H(e) {
+function B(e) {
 	let t = e.toPrecision(10);
 	if (/e/i.test(t)) {
 		let [e, n] = t.split(/e/i);
@@ -214,7 +217,7 @@ function H(e) {
 	}
 	return t.includes(".") ? t.replace(/0+$/, "").replace(/\.$/, ".0") : `${t}.0`;
 }
-var U = H, W = U(2 ** -16), G = 65504, K = `
+var V = B, H = V(2 ** -16), U = 65504, W = `
 // Every int below is highp: the programs' ints are mediump, 16 bits on a driver
 // that honours it (Mesa), which wraps 3 * ds.x and 1 << 3j and rounds float(n)
 // above 2048.
@@ -241,7 +244,7 @@ float ctxRadius(float base, int level) { return base * ctxPow2(level); }
 int ctxMaxLevel(float base) {
   float r = base;
   for (int l = 0; l < 20; l++) {
-    if (r < ${U(2)}) return l;
+    if (r < ${V(2)}) return l;
     r *= 0.5;
   }
   return 19;
@@ -274,7 +277,7 @@ int ctxScanLevels(float base) {
 // taps: ceil(log2(SCAN_REACH * dsSigma / 1.695)). The grid's sigma halves a
 // level, so it is the coarsest level's count less the level. Every draw works
 // the schedule out per texel; this keeps it to integer steps and one log2.
-int ctxSteps0(float base) { return int(ceil(log2(${U(u / 6.78)} * base))); }
+int ctxSteps0(float base) { return int(ceil(log2(${V(u / 6.78)} * base))); }
 int ctxSteps(int level, int scanLevels, int steps0) {
   return level < scanLevels ? clamp(steps0 - level, 1, 16) : 0;
 }
@@ -290,9 +293,9 @@ float ctxBand(int band, int level) {
   float m = ctxMaxDetail();
   float t = m == 0.0 ? 0.5 : float(level) / m - 0.5;
   t = clamp(t, -0.5, 0.5);
-  float w = band == 0 ? (t < 0.0 ? sin(${U(Math.PI)} * t) : 0.0)
-          : band == 1 ? cos(${U(Math.PI)} * t)
-          : (t >= 0.0 ? sin(${U(Math.PI)} * t) : 0.0);
+  float w = band == 0 ? (t < 0.0 ? sin(${V(Math.PI)} * t) : 0.0)
+          : band == 1 ? cos(${V(Math.PI)} * t)
+          : (t >= 0.0 ? sin(${V(Math.PI)} * t) : 0.0);
   return w * w;
 }
 float ctxGain(int level) {
@@ -374,8 +377,8 @@ void ctxTaps(int j, int n, int m, out int lo, out int hi, out float wLo, out flo
 }
 // The guided filter's mean and variance at a grid texel.
 vec2 ctxStats(ivec2 t) {
-  vec2 s = ctxStatsAt(t) / ${U(8)};
-  return vec2(s.x, s.y / ${U(8)} - s.x * s.x);
+  vec2 s = ctxStatsAt(t) / ${V(8)};
+  return vec2(s.x, s.y / ${V(8)} - s.x * s.x);
 }
 // darktable's Deriche coefficients (gaussian.c, order 0): a0..a3, and r = e^−α.
 void ctxDeriche(float sigma, out vec4 a, out float r) {
@@ -386,7 +389,7 @@ void ctxDeriche(float sigma, out vec4 a, out float r) {
   a = vec4(k, k * (alpha - 1.0) * ema, k * (alpha + 1.0) * ema, -k * ema2);
   r = ema;
 }
-`, q = "return ctxRegion();", J = `
+`, G = "return ctxRegion();", K = `
 ivec2 q = ivec2(gl_FragCoord.xy);
 ivec2 size = ivec2(floor(1.0 / uTexel + 0.5));
 int level, phase, maxLevel, total;
@@ -399,7 +402,7 @@ int steps = ctxSteps(level, ctxScanLevels(base), ctxSteps0(base));
 int blur = ctxBlurDraws(steps);
 if (level == -1) {
   // compute_luminance(): the RGB norm over sqrt(3), plus the finest level's bias.
-  float lum = max(length(c.rgb), ${W}) * ${U(1 / Math.sqrt(3))} + ctxNoiseBias(maxLevel);
+  float lum = max(length(c.rgb), ${H}) * ${V(1 / Math.sqrt(3))} + ctxNoiseBias(maxLevel);
   c = vec4(0.0, 0.0, lum, 0.0);
 } else if (level >= 0) {
   if (phase == 0) {
@@ -411,7 +414,7 @@ if (level == -1) {
       ctxTaps(q.y, ds.y, size.y, y0, y1, wy0, wy1);
       float v = wy1 * (ctxAt(ivec2(x0, y1)).z * wx0 + ctxAt(ivec2(x1, y1)).z * wx1)
               + wy0 * (ctxAt(ivec2(x0, y0)).z * wx0 + ctxAt(ivec2(x1, y0)).z * wx1);
-      float s = v * ${U(8)};
+      float s = v * ${V(8)};
       c.xy = vec2(s, s);
     }
   } else if (phase <= blur) {
@@ -487,48 +490,48 @@ if (level == -1) {
     vec2 st = wy1 * (ctxStats(ivec2(x0, y1)) * wx0 + ctxStats(ivec2(x1, y1)) * wx1)
             + wy0 * (ctxStats(ivec2(x0, y0)) * wx0 + ctxStats(ivec2(x1, y0)) * wx1);
     float lum = c.z;
-    float feather = ${U(.2)} * exp2(-haloControl);
+    float feather = ${V(.2)} * exp2(-haloControl);
     float norm = max(st.x * lum, 1.0e-6);
     // Half-float statistics can leave the variance a little below 0, where
     // darktable's float32 has it at about 0.
     float v = max(st.y / norm, 0.0);
     float k = v / (v + feather);
-    float smoothed = max(lum * k + (st.x - k * st.x), ${W});
+    float smoothed = max(lum * k + (st.x - k * st.x), ${H});
     float bias = ctxNoiseBias(level);
     float power = smoothed * smoothed;
-    float wiener = max(power - bias * bias, 0.0) / max(power, ${W});
-    float detail = clamp(log2(max(lum, ${W})) - log2(max(smoothed, ${W})), -5.0, 5.0);
+    float wiener = max(power - bias * bias, 0.0) / max(power, ${H});
+    float detail = clamp(log2(max(lum, ${H})) - log2(max(smoothed, ${H})), -5.0, 5.0);
     float sum = c.w + ctxGain(level) * (wiener * detail);
     if (level > 0) {
       c = vec4(0.0, 0.0, smoothed - (bias - ctxNoiseBias(level - 1)), sum);
     } else {
-      c = vec4(sum, smoothed, log2(bias + ${U(i)}), 0.0);
+      c = vec4(sum, smoothed, log2(bias + ${V(i)}), 0.0);
     }
   }
 }
-`, Y = U(r), X = `
+`, q = V(r), J = `
 if (draws > 0) {
-  float ev = log2(max(stageResult.y, ${W})) - stageResult.z;
+  float ev = log2(max(stageResult.y, ${H})) - stageResult.z;
   float slopeShadows = exp2(-shadows);
   float slopeHighlights = exp2(highlights);
   float curve;
-  if (ev <= -${Y}) {
+  if (ev <= -${q}) {
     curve = slopeShadows * ev;
-  } else if (ev >= ${Y}) {
+  } else if (ev >= ${q}) {
     curve = slopeHighlights * ev;
   } else {
-    float shifted = ev + ${Y};
-    curve = -slopeShadows * ${Y} + slopeShadows * shifted
-          + (slopeHighlights - slopeShadows) / (4.0 * ${Y}) * shifted * shifted;
+    float shifted = ev + ${q};
+    curve = -slopeShadows * ${q} + slopeShadows * shifted
+          + (slopeHighlights - slopeShadows) / (4.0 * ${q}) * shifted * shifted;
   }
   // A gain of 2^128 or more is inf in float32: highlights at +5 reach it a few
   // stops over the pivot. The gain stops where the largest channel reaches
   // MAX_OUTPUT, so colours keep their ratios and none is pushed down.
   float peak = max(max(abs(lin.r), abs(lin.g)), abs(lin.b));
-  float headroom = max(log2(${U(G)} / max(peak, ${W})), 0.0);
+  float headroom = max(log2(${V(U)} / max(peak, ${H})), 0.0);
   lin *= exp2(min(stageResult.x + (curve - ev), headroom));
 }
-`, re = {
+`, Y = {
 	coarse: "Coarse",
 	medium: "Medium",
 	fine: "Fine",
@@ -558,7 +561,7 @@ if (draws > 0) {
 		scale: 1e3,
 		decimals: 1
 	}
-}, Z = (n) => ({
+}, X = (n) => ({
 	key: n,
 	glslType: "float",
 	default: e[n],
@@ -566,10 +569,10 @@ if (draws > 0) {
 		...t[n],
 		step: n === "noiseBias" ? 1e-4 : .01
 	},
-	label: re[n],
+	label: Y[n],
 	display: ie[n]
 }), ae = {
-	key: x,
+	key: b,
 	glslType: "int",
 	default: 0,
 	derived: !0
@@ -583,7 +586,7 @@ if (draws > 0) {
 ];
 function se() {
 	return {
-		id: y,
+		id: v,
 		name: "Contrast & Texture",
 		phase: "scene-linear",
 		priority: 55,
@@ -592,20 +595,20 @@ function se() {
 			encoding: "linear",
 			primaries: "rec2020"
 		},
-		glsl: X,
-		uniforms: [...b.map(Z), ae],
+		glsl: J,
+		uniforms: [...y.map(X), ae],
 		passes: [{
 			channels: 4,
-			glsl: J,
-			helpers: K,
-			region: q,
+			glsl: K,
+			helpers: W,
+			region: G,
 			iterations: {
-				key: x,
+				key: b,
 				max: s
 			},
-			uniforms: oe.map(Z)
+			uniforms: oe.map(X)
 		}],
-		deriveUniforms: (e) => ({ [x]: _(te(e)) }),
+		deriveUniforms: (e) => ({ [b]: g(T(e)) }),
 		dormantWhen: {
 			coarse: 0,
 			medium: 0,
@@ -618,16 +621,16 @@ function se() {
 }
 //#endregion
 //#region src/index.tsx
-var Q = `${v}.panel`, $ = null;
+var Z = `${_}.panel`, Q = null;
 function ce() {
-	let e = A.stores.useDevelopStore.getState();
-	e.setDynParams(O()), e.commitEdit("Contrast & Texture reset", { detail: "All settings" });
+	let e = k.stores.useDevelopStore.getState();
+	e.setDynParams(ne()), e.commitEdit("Contrast & Texture reset", { detail: "All settings" });
 }
 function le(e) {
-	ne(e), e.registerProcessingStage(se()), e.registerPanel({
-		id: Q,
-		title: B,
-		component: V,
+	re(e), e.registerProcessingStage(se()), e.registerPanel({
+		id: Z,
+		title: R,
+		component: z,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -636,10 +639,10 @@ function le(e) {
 		modules: ["develop"],
 		onReset: ce,
 		mask: {
-			component: V,
-			owns: b.map(S)
+			component: z,
+			owns: y.map(x)
 		}
-	}), $?.(), $ = e.stores.useDevelopStore.subscribe((e, t) => {
+	}), Q?.(), Q = e.stores.useDevelopStore.subscribe((e, t) => {
 		if (e.params.masks !== t.params.masks) for (let n of e.params.masks) {
 			if (t.params.masks.some((e) => e.id === n.id && e.bag === n.bag)) continue;
 			let r = n.bag ? D(n.bag) : null;
@@ -650,10 +653,10 @@ function le(e) {
 		n && e.setDynParams(n);
 	});
 }
-function ue() {
-	$?.(), $ = null;
+function $() {
+	Q?.(), Q = null;
 }
 //#endregion
-export { Q as PANEL_ID, le as activate, ue as deactivate };
+export { Z as PANEL_ID, le as activate, $ as deactivate };
 
 //# sourceMappingURL=index.js.map
